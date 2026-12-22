@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Banco local e client gerado
+*.db
+*.db-journal
+backend/src/generated/
+
+*.log
+*:Zone.Identifier
