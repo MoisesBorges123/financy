@@ -3,30 +3,40 @@
 Sistema de organização financeira: transações e categorias por usuário.
 
 - `backend/`: API GraphQL (TypeScript, Apollo Server, Prisma, SQLite)
-- `frontend/`: aplicação React com Vite (em desenvolvimento)
+- `frontend/`: React, Vite, Tailwind CSS, React Query, React Hook Form e Zod (mobile first)
 
-## Como rodar o back-end
-
-Crie o arquivo de ambiente:
+## Variáveis de ambiente
 
 ```bash
 cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 ```
 
-Preencha em `backend/.env`:
+`backend/.env`:
 
 ```env
 JWT_SECRET=troque-por-um-segredo-longo-e-aleatorio
 DATABASE_URL=file:./dev.db
 ```
 
-### Com Docker
+`frontend/.env`:
+
+```env
+VITE_BACKEND_URL=http://localhost:4000
+```
+
+## Como rodar com Docker
 
 ```bash
 docker compose up --build
 ```
 
-### Com Node 22.18 ou superior
+- Aplicação: http://localhost:5173
+- API: http://localhost:4000/graphql
+
+Depois de mudar dependências, use `docker compose up --build -V` para recriar o `node_modules`.
+
+## Como rodar sem Docker (Node 22.18 ou superior)
 
 ```bash
 cd backend
@@ -36,9 +46,13 @@ npm run db:deploy
 npm run dev
 ```
 
-A API fica em http://localhost:4000/graphql.
+Em outro terminal:
 
-Rotas autenticadas exigem o cabeçalho `Authorization: Bearer <token>`, obtido em `signUp` ou `signIn`.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
 ## Testes
 
