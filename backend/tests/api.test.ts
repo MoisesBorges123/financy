@@ -38,7 +38,7 @@ const createTransaction = `mutation ($input: TransactionInput!) {
 
 describe('API', () => {
   it('exige autenticação', async () => {
-    const { code } = await run(`{ transactions { id } }`)
+    const { code } = await run(`{ transactions { total } }`)
     expect(code).toBe('UNAUTHENTICATED')
   })
 
@@ -74,8 +74,8 @@ describe('API', () => {
     const id = created.data.createTransaction.id
     expect(created.data.createTransaction.date).toBe('2026-12-21')
 
-    const list = await run(`{ transactions { id } categories { id } }`, {}, bia)
-    expect(list.data).toEqual({ transactions: [], categories: [] })
+    const list = await run(`{ transactions { total } categories { id } }`, {}, bia)
+    expect(list.data).toEqual({ transactions: { total: 0 }, categories: [] })
 
     const attempts = [
       run(createTransaction, { input }, bia),
@@ -114,7 +114,44 @@ describe('API', () => {
 
     await run(`mutation ($id: ID!) { deleteCategory(id: $id) }`, { id: categoryId }, user)
 
-    const { data } = await run(`{ transactions { category { id } } }`, {}, user)
-    expect(data.transactions).toEqual([{ category: null }])
+    const { data } = await run(`{ transactions { items { category { id } } } }`, {}, user)
+    expect(data.transactions.items).toEqual([{ category: null }])
+  })
+
+  it('filtra, pagina, resume e atualiza o perfil', async () => {
+    const user = await signUp('duda@teste.com')
+    const rows = [
+      ['Salário', 'INCOME', 500000, '2026-11-05'],
+      ['Aluguel', 'EXPENSE', 150000, '2026-12-01'],
+      ['Mercado', 'EXPENSE', 20000, '2026-12-31'],
+    ]
+    for (const [description, type, amountInCents, date] of rows) {
+      await run(createTransaction, { input: { description, type, amountInCents, date } }, user)
+    }
+
+    const list = `query ($filter: TransactionFilter, $page: Int!) {
+      transactions(filter: $filter, page: $page, perPage: 1) { total items { description } }
+    }`
+    const page = await run(list, { filter: { month: '2026-12' }, page: 2 }, user)
+    expect(page.data.transactions).toEqual({ total: 2, items: [{ description: 'Aluguel' }] })
+    const search = await run(list, { filter: { search: 'merc' }, page: 1 }, user)
+    expect(search.data.transactions.total).toBe(1)
+
+    const { data } = await run(
+      `{ summary(month: "2026-12") {
+        balanceInCents monthIncomeInCents monthExpenseInCents months
+      } }`,
+      {},
+      user,
+    )
+    expect(data.summary).toEqual({
+      balanceInCents: 330000,
+      monthIncomeInCents: 0,
+      monthExpenseInCents: 170000,
+      months: ['2026-12', '2026-11'],
+    })
+
+    const profile = await run(`mutation { updateProfile(name: "Duda Silva") { name } }`, {}, user)
+    expect(profile.data.updateProfile.name).toBe('Duda Silva')
   })
 })

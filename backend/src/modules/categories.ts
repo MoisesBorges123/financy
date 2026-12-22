@@ -5,11 +5,18 @@ import { prisma } from '../lib/prisma.js'
 
 const optionalText = z.string().trim().nullish()
 
+export const ICONS = [
+  'briefcase-business', 'car-front', 'heart-pulse', 'piggy-bank', 'shopping-cart', 'ticket',
+  'tool-case', 'utensils', 'paw-print', 'house', 'gift', 'dumbbell', 'book-open',
+  'baggage-claim', 'mailbox', 'receipt-text',
+] as const
+export const COLORS = ['green', 'blue', 'purple', 'pink', 'red', 'orange', 'yellow'] as const
+
 const categorySchema = z.object({
   title: z.string().trim().min(1, 'Informe o título'),
   description: optionalText,
-  icon: optionalText,
-  color: optionalText,
+  icon: z.enum(ICONS, 'Ícone inválido').nullish(),
+  color: z.enum(COLORS, 'Cor inválida').nullish(),
 })
 
 export async function findOwnCategory(id: string, userId: string) {
@@ -61,6 +68,13 @@ export const categoryResolvers = {
     },
   },
   Category: {
+    totalInCents: async (category: { id: string; userId: string }) => {
+      const result = await prisma.transaction.aggregate({
+        where: { categoryId: category.id, userId: category.userId },
+        _sum: { amountInCents: true },
+      })
+      return result._sum.amountInCents ?? 0
+    },
     transactionCount: (category: { id: string; userId: string }) =>
       prisma.transaction.count({
         where: { categoryId: category.id, userId: category.userId },

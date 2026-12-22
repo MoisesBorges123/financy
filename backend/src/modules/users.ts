@@ -24,6 +24,12 @@ export const userResolvers = {
       prisma.user.findUnique({ where: { id: requireUser(context) } }),
   },
   Mutation: {
+    updateProfile: (_: unknown, args: { name: string }, context: Context) => {
+      const userId = requireUser(context)
+      const name = validate(signUpSchema.shape.name, args.name)
+      return prisma.user.update({ where: { id: userId }, data: { name } })
+    },
+
     signUp: async (_: unknown, args: { input: unknown }) => {
       const data = validate(signUpSchema, args.input)
 

@@ -22,6 +22,8 @@ export const typeDefs = `#graphql
     icon: String
     color: String
     transactionCount: Int!
+    "Soma das transações da categoria, em centavos"
+    totalInCents: Float!
   }
 
   type Transaction {
@@ -61,15 +63,40 @@ export const typeDefs = `#graphql
     categoryId: ID
   }
 
+  input TransactionFilter {
+    search: String
+    type: TransactionType
+    categoryId: ID
+    "AAAA-MM"
+    month: String
+  }
+
+  type TransactionPage {
+    items: [Transaction!]!
+    total: Int!
+  }
+
+  "Totais em centavos (Float para não estourar o limite do Int)"
+  type Summary {
+    balanceInCents: Float!
+    monthIncomeInCents: Float!
+    monthExpenseInCents: Float!
+    transactionCount: Int!
+    "Meses (AAAA-MM) que possuem transações"
+    months: [String!]!
+  }
+
   type Query {
     me: User
     categories: [Category!]!
-    transactions: [Transaction!]!
+    transactions(filter: TransactionFilter, page: Int! = 1, perPage: Int! = 10): TransactionPage!
+    summary(month: String!): Summary!
   }
 
   type Mutation {
     signUp(input: SignUpInput!): AuthPayload!
     signIn(input: SignInInput!): AuthPayload!
+    updateProfile(name: String!): User!
 
     createCategory(input: CategoryInput!): Category!
     updateCategory(id: ID!, input: CategoryInput!): Category!
